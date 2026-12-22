@@ -10,7 +10,7 @@ Eine statische One-Page-Webseite, mit der man Bibeltexte nach eigenen Wünschen 
 - **Inhalt**: Buchtitel, Kapitelnummern (groß, als Zeile, am Rand, aus), Versnummern (hochgestellt, klein, fett, aus), Zwischenüberschriften, Fußnoten (Seitenende, am Schluss, aus), Worte Jesu farbig, Kopfzeile, Seitenzahlen
 - **Absätze**: wie in der Übersetzung oder jeder Vers in neuer Zeile
 - **Farben** sowie eine **Notizspalte** (liniert oder frei)
-- **Vorlagen**: Lesen, Journaling A5, Kompakt 2-spaltig, Großdruck, Übersicht A3 (4-spaltig)
+- **Vorlagen**: Kompakt 2-spaltig (Startlayout), Kommentar (A4 quer mit Notizlinie pro Vers), Lesen, Großdruck, Übersicht A3 (4-spaltig)
 - Live-Vorschau und Download als PDF, außerdem Export als bearbeitbares ODT-Dokument für Word/LibreOffice (wird erst beim Klick nachgeladen; Schriften werden nur benannt, nicht eingebettet; die Linien der Notizspalte gibt es nur im PDF)
 - Alle Einstellungen stehen in der URL (`?t=deu1912&ref=Galater+1,12-17&columns=2`): Vor/Zurück im Browser funktioniert, und „Link teilen“ kopiert einen Link mit Bibelstelle und Layout
 - Zuletzt verwendete Bibelstellen erscheinen in der Aufklappliste des Eingabefelds

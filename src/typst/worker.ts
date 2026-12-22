@@ -12,6 +12,8 @@ function fetchFont(url: string): Promise<Uint8Array> {
       if (!r.ok) throw new Error(`Schrift konnte nicht geladen werden: ${url}`);
       return new Uint8Array(await r.arrayBuffer());
     });
+    // try again next time instead of keeping the failure
+    p.catch(() => fontCache.delete(url));
     fontCache.set(url, p);
   }
   return p;
@@ -44,6 +46,7 @@ function getRenderer(): Promise<TypstRenderer> {
     await r.init({ getModule: () => rendererWasm });
     return r;
   })();
+  renderer.catch(() => (renderer = undefined));
   return renderer;
 }
 

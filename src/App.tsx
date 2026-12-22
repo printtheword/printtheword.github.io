@@ -20,9 +20,16 @@ export default function App() {
   const { settings, setSettings, applyPreset } = createSettings();
   const set = <K extends keyof typeof settings>(key: K) => (value: (typeof settings)[K]) => setSettings(key, value as never);
 
-  const [translations] = createResource(loadTranslations);
+  // Reading a failed resource throws and would stop the whole app – use the accessors below instead.
+  const [translationsRes, { refetch: refetchTranslations }] = createResource(loadTranslations);
+  const translations = () => (translationsRes.error ? undefined : translationsRes());
   const translation = createMemo(() => translations()?.find((t) => t.id === settings.translation) ?? translations()?.[0]);
-  const [index] = createResource(() => translation()?.id, loadIndex);
+  const [indexRes, { refetch: refetchIndex }] = createResource(() => translation()?.id, loadIndex);
+  /** index of the selected translation – a resource keeps its old value while the next one is loading */
+  const index = createMemo(() => {
+    const idx = indexRes.error ? undefined : indexRes();
+    return idx && idx.id === translation()?.id ? idx : undefined;
+  });
 
   const parsed = createMemo<{ ranges?: Range[]; error?: string }>(() => {
     const idx = index();
@@ -53,11 +60,24 @@ export default function App() {
     return { id: t.id, books: [...new Set(ranges.map((r) => r.book))].join(',') };
   }, undefined, { equals: (a, b) => a?.id === b?.id && a?.books === b?.books });
 
-  const [books] = createResource(bookKey, async ({ id, books }) => {
+  const [booksRes, { refetch: refetchBooks }] = createResource(bookKey, async ({ id, books }) => {
     const map = new Map<string, BookData>();
     await Promise.all(books.split(',').map(async (b) => map.set(b, await loadBook(id, b))));
-    return map;
+    return { id, map };
   });
+  /** books of the selected translation, never those of the one selected before */
+  const books = createMemo(() => {
+    const loaded = booksRes.error ? undefined : booksRes();
+    return loaded && loaded.id === translation()?.id ? loaded.map : undefined;
+  });
+
+  const loading = () => translationsRes.loading || indexRes.loading || booksRes.loading;
+  const loadFailed = () => !loading() && !!(translationsRes.error || indexRes.error || booksRes.error);
+  const reload = () => {
+    if (translationsRes.error) void refetchTranslations();
+    else if (indexRes.error) void refetchIndex();
+    else if (booksRes.error) void refetchBooks();
+  };
 
   const layout = createMemo((): LayoutSettings => {
     const { translation: _t, reference: _r, ...rest } = settings;
@@ -94,11 +114,14 @@ export default function App() {
   const [preview, setPreview] = createSignal<{ svg: string; pages: number; truncated: boolean }>();
   const [previewError, setPreviewError] = createSignal<string>();
   const [busy, setBusy] = createSignal(false);
+  const [attempt, setAttempt] = createSignal(0);
   let generation = 0;
   createEffect(
-    on([source, fonts], ([src, fontList]) => {
-      if (!src) return;
+    on([source, fonts, attempt], ([src, fontList]) => {
+      // also drops the result of a preview that is still being set
       const gen = ++generation;
+      setBusy(false);
+      if (!src) return;
       const timer = setTimeout(async () => {
         setBusy(true);
         try {
@@ -535,10 +558,10 @@ export default function App() {
         <section class="preview-pane" aria-label="Vorschau">
           <div class="toolbar">
             <div class="status">
-              <Show when={busy()}>
-                <span class="spinner" aria-hidden="true" /> Setze …
+              <Show when={busy() || loading()}>
+                <span class="spinner" aria-hidden="true" /> {loading() ? 'Lade Bibeltext …' : 'Setze …'}
               </Show>
-              <Show when={!busy() && !parsed().error && preview()}>
+              <Show when={!busy() && !loading() && !loadFailed() && !parsed().error && preview()}>
                 {(p) => (
                   <span>
                     {p().pages} {p().pages === 1 ? 'Seite' : 'Seiten'}
@@ -566,7 +589,23 @@ export default function App() {
             </div>
           </div>
           <Show when={previewError()}>
-            <pre class="compile-error">{previewError()}</pre>
+            <div class="compile-error">
+              <pre>{previewError()}</pre>
+              <button type="button" class="secondary" onClick={() => setAttempt((n) => n + 1)}>
+                Erneut versuchen
+              </button>
+            </div>
+          </Show>
+          <Show when={loadFailed()}>
+            <div class="reference-error" role="alert">
+              <div>
+                <strong>Der Bibeltext konnte nicht geladen werden.</strong>
+                <p>Bitte prüfe deine Internetverbindung und versuche es noch einmal.</p>
+                <button type="button" class="secondary" onClick={reload}>
+                  Erneut versuchen
+                </button>
+              </div>
+            </div>
           </Show>
           <Show when={parsed().error}>
             {(error) => (
@@ -584,7 +623,7 @@ export default function App() {
               </div>
             )}
           </Show>
-          <div class="pages" classList={{ stale: busy(), hidden: !!parsed().error }}>
+          <div class="pages" classList={{ stale: busy() || loading(), hidden: !!parsed().error || loadFailed() }}>
             <Show when={preview()?.svg} fallback={<div class="placeholder">Lade Satzprogramm und Schriften …</div>}>
               <div class="doc" innerHTML={preview()!.svg} />
               <Show when={preview()?.truncated}>

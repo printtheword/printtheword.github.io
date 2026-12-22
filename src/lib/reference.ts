@@ -22,6 +22,12 @@ export interface Range {
 
 export class ReferenceError extends Error {}
 
+/** books with a single chapter: a lone number is a verse there ("Judas 3") */
+const SINGLE_CHAPTER = new Set(['OBA', 'PHM', '2JN', '3JN', 'JUD']);
+/** "5,3-12" or "5,3-6,2", also with "f"/"ff" and further verses ("3,16.18-20") */
+const GERMAN_ITEM = String.raw`\d+,\d+(?:ff?|-\d+(?:,\d+)?)?(?:\.\d+(?:ff?|-\d+)?)*`;
+const GERMAN_LIST = new RegExp(`^${GERMAN_ITEM}(?:,${GERMAN_ITEM})+$`);
+
 const SPEC =
   /^(\d+)(?::(\d+)(ff|f)?)?(?:-(\d+)(?::(\d+))?)?$/;
 
@@ -29,7 +35,8 @@ const SPEC =
  * Parses a reference string such as "Epheser 1", "Gal 1,12-17", "Galater 1,12-1,17",
  * "Römer", "1. Mose 2-3", "John 3:16-18", "Joh 3,16f" or several parts separated by "," or ";"
  * ("Ps 23, Joh 10,1-18"). A comma only separates parts when a book name follows, since it
- * also separates chapter and verse. A part without a book name continues the previous book ("Eph 1; 3").
+ * also separates chapter and verse. A part without a book name continues the previous book ("Eph 1; 3",
+ * "Mt 5,3-12, 6,9-13"). "Joh 3.16" is read like "Joh 3,16", "Judas 3" is verse 3.
  */
 export function parseReference(input: string): ParsedRange[] {
   const parts = input
@@ -56,7 +63,7 @@ export function parseReference(input: string): ParsedRange[] {
       spec = part;
     }
     lastBook = book;
-    for (const s of splitSpec(spec)) result.push({ book, ...parseSpec(s, part) });
+    for (const s of splitSpec(spec, book)) result.push({ book, ...parseSpec(s, part) });
   }
   return result;
 }
@@ -73,9 +80,10 @@ function splitAtBooks(input: string): string[] {
 }
 
 /** Splits "3:16-18, 20" (English) into separate specs; German commas are chapter/verse separators. */
-function splitSpec(spec: string): string[] {
-  const s = spec.replace(/\s+/g, '');
+function splitSpec(spec: string, book: string): string[] {
+  let s = spec.replace(/\s+/g, '');
   if (!s) return [''];
+  if (SINGLE_CHAPTER.has(book) && s !== '1' && !/[,:]/.test(s)) s = `1,${s}`;
   if (s.includes(':')) {
     // English notation: "," separates verse lists – "3:16,18" → "3:16", "3:18"
     const out: string[] = [];
@@ -89,11 +97,29 @@ function splitSpec(spec: string): string[] {
     }
     return out;
   }
+  // "5,3-12,6,9-13" → "5,3-12", "6,9-13" (the pattern only fits in one way)
+  if (GERMAN_LIST.test(s)) return splitGermanList(s).flatMap((item) => splitSpec(item, book));
+  // a dot instead of the comma: "3.16-18" → "3,16-18", "3.16-4.3" → "3,16-4,3"
+  if (!s.includes(','))
+    s = s
+      .replace(/^(\d+)\.(\d+)-(\d+)\.(\d+)$/, (all, c1, v1, c2, v2) => (+c2 > +c1 && +c2 < +v1 ? `${c1},${v1}-${c2},${v2}` : all))
+      .replace(/^(\d+)\.(?=\d)/, '$1,');
   // German notation: "1,12-2,3"; "." separates verse lists – "3,16.18" → "3,16", "3,18"
   const [first, ...more] = s.split('.').filter(Boolean);
   const chapter = first.includes(',') ? first.split(',')[0] : undefined;
   const out = [first.replace(/,/g, ':')];
   for (const item of more) out.push(chapter ? `${chapter}:${item.replace(/,/g, ':')}` : item.replace(/,/g, ':'));
+  return out;
+}
+
+function splitGermanList(s: string): string[] {
+  const out: string[] = [];
+  const next = new RegExp(`^(${GERMAN_ITEM})(?:,(${GERMAN_ITEM}(?:,${GERMAN_ITEM})*))?$`);
+  for (let rest: string | undefined = s; rest; ) {
+    const m: RegExpExecArray = next.exec(rest)!;
+    out.push(m[1]);
+    rest = m[2];
+  }
   return out;
 }
 

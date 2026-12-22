@@ -5,7 +5,7 @@ Eine statische One-Page-Webseite, mit der man Bibeltexte nach eigenen Wünschen 
 ## Funktionen
 
 - **Übersetzungen** (Quelle [eBible.org](https://ebible.org)): Schlachter-Bibel 1951 (CC BY 4.0, Standard), Lutherbibel 1912, Unrevidierte Elberfelder 1905, Textbibel Kautzsch/Weizsäcker 1906, Berean Standard Bible, World English Bible, King James Version, American Standard Version
-- **Stellenangaben**: `Epheser 1`, `Galater 1,12-1,17`, `Gal 1,12-17`, `Römer`, `1. Mose 2-3`, `Joh 3,16f`, `Joh 3,16ff`, `Joh 3,16.18`, `John 3:16-18`, mehrere Stellen mit `;` (z. B. `Ps 23; Joh 10,1-18`)
+- **Stellenangaben**: `Epheser 1`, `Galater 1,12-1,17`, `Gal 1,12-17`, `Römer`, `1. Mose 2-3`, `Joh 3,16f`, `Joh 3,16ff`, `Joh 3,16.18`, `John 3:16-18`, `Joh 3.16`, `Judas 3`, mehrere Stellen mit Komma oder `;` (z. B. `Ps 23, Joh 10,1-18`, `Mt 5,3-12, 6,9-13`)
 - **Layout**: Papierformat (A3/A4/A5/A6/Letter/eigenes), Ausrichtung, Ränder, doppelseitig, 1–6 Spalten mit Trennlinie, Schriftart und -größe, Zeilen- und Absatzabstand, Blocksatz, Silbentrennung
 - **Inhalt**: Buchtitel, Kapitelnummern (groß, als Zeile, am Rand, aus), Versnummern (hochgestellt, klein, fett, aus), Zwischenüberschriften, Fußnoten (Seitenende, am Schluss, aus), Worte Jesu farbig, Kopfzeile, Seitenzahlen
 - **Absätze**: wie in der Übersetzung oder jeder Vers in neuer Zeile

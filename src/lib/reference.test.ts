@@ -10,7 +10,8 @@ const index: TranslationIndex = {
     { id: 'GAL', name: 'Galater', title: '', verses: [24, 21, 29, 31, 26, 18] },
     { id: 'EPH', name: 'Epheser', title: '', verses: [23, 22, 21, 32, 33, 24] },
     { id: 'ROM', name: 'Römer', title: '', verses: [32, 29, 31, 25, 21, 23, 25, 39, 33, 21, 36, 21, 14, 23, 33, 27] },
-    { id: 'JHN', name: 'Johannes', title: '', verses: [51, 25, 36] },
+    { id: 'JHN', name: 'Johannes', title: '', verses: [51, 25, 36, 54, 47, 71] },
+    { id: 'JUD', name: 'Judas', title: '', verses: [25] },
   ],
 };
 const r = (s: string) => resolveRanges(parseReference(s), index);
@@ -49,6 +50,27 @@ describe('parse + resolve', () => {
     expect(r('Eph 1, Gal 2,3-5, 1Mo 2').map((x) => `${x.book}${x.from.c}`)).toEqual(['EPH1', 'GAL2', 'GEN2']);
     expect(r('Röm 8, Joh 1,1f; 3')).toEqual(r('Röm 8; Joh 1,1f; Joh 3'));
     expect(r('Joh 3,1f, Joh 3,1ff')).toEqual(r('Joh 3,1f; Joh 3,1ff'));
+  });
+  it('further chapter and verse after a comma', () => {
+    expect(r('Joh 5,3-12, 6,9-13')).toEqual(r('Joh 5,3-12; 6,9-13'));
+    expect(r('Joh 5,3-12,6,9')).toEqual(r('Joh 5,3-12; 6,9'));
+    expect(r('Joh 1,1f, 3,16.18, 5,40-6,2, Gal 1')).toEqual(r('Joh 1,1f; 3,16.18; 5,40-6,2; Gal 1'));
+  });
+  it('dot between chapter and verse', () => {
+    expect(r('Joh 3.16')).toEqual(r('Joh 3,16'));
+    expect(r('Joh 3.16-18')).toEqual(r('Joh 3,16-18'));
+    expect(r('Joh 3.16-18.20')).toEqual(r('Joh 3,16-18.20'));
+    expect(r('Joh 3.16.18')).toEqual(r('Joh 3,16.18'));
+    expect(r('Joh 3.16-4.3')).toEqual(r('Joh 3,16-4,3'));
+  });
+  it('verses of books with a single chapter', () => {
+    expect(r('Judas 3')).toEqual(r('Judas 1,3'));
+    expect(r('Judas 3-5')).toEqual(r('Judas 1,3-5'));
+    expect(r('Judas 1-4')).toEqual(r('Judas 1,1-4'));
+    expect(r('Judas 3f')).toEqual(r('Judas 1,3-4'));
+    expect(r('Judas 3.5')).toEqual(r('Judas 1,3.5'));
+    expect(r('Judas 1')).toEqual(r('Judas'));
+    expect(() => r('Judas 30')).toThrow('nur 25 Verse');
   });
   it('errors', () => {
     expect(() => r('Galater 7')).toThrow('Galater hat nur 6 Kapitel.');

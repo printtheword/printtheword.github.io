@@ -31,6 +31,8 @@ npm run build:bibles            # alle Übersetzungen (lädt USFM von eBible.org
 npm run build:bibles -- deu1912 # nur eine
 ```
 
+eBible.org zählt die Verse von Schlachter, Luther und Elberfelder wie die King-James-Bibel und lässt die ursprünglichen Nummern im Text stehen („(051-14)“). `scripts/versification.ts` stellt beim Import die deutsche Zählung her (Psalmüberschrift als Vers 1, Joel mit vier, Maleachi mit drei Kapiteln) und entfernt die Reste.
+
 Mit installierter Typst-CLI kann man ein PDF auch ohne Browser erzeugen:
 
 ```sh
@@ -42,6 +44,7 @@ node scripts/render-cli.ts deu1912 "Römer 8" out.pdf '{"columns":2}'
 | Pfad | Inhalt |
 |---|---|
 | `scripts/build-bibles.ts` | lädt USFM und schreibt `public/bibles/<id>/<BUCH>.json` + `index.json` |
+| `scripts/versification.ts` | deutsche Kapitel- und Verszählung für Schlachter, Luther und Elberfelder |
 | `src/lib/usfm.ts` | schlanker USFM-Parser (Absätze, Poesie, Überschriften, Fußnoten, Worte Jesu) |
 | `src/lib/books.ts`, `src/lib/reference.ts` | Buchnamen/Abkürzungen (de/en) und Parser für Stellenangaben |
 | `src/lib/select.ts`, `src/lib/document.ts` | Auswahl der Verse und Aufbau des Dokuments |

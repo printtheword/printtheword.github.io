@@ -12,6 +12,7 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { BOOK_IDS } from '../src/lib/books.ts';
 import { parseUsfm, verseCounts } from '../src/lib/usfm.ts';
 import type { Block, BookIndex, Translation, TranslationIndex } from '../src/lib/types.ts';
+import { isGermanText, toGermanVerses } from './versification.ts';
 
 type Source = Omit<Translation, 'features'>;
 
@@ -89,6 +90,7 @@ async function build(t: Source): Promise<Translation> {
     .filter(([name]) => name.endsWith('.usfm'))
     .map(([, data]) => parseUsfm(strFromU8(data)))
     .filter((b) => BOOK_IDS.includes(b.id))
+    .map((b) => (isGermanText(t.id) ? toGermanVerses(t.id, b) : b))
     .sort((a, b) => BOOK_IDS.indexOf(a.id) - BOOK_IDS.indexOf(b.id));
 
   for (const book of books) {
